@@ -175,11 +175,12 @@ extension CommandPaletteEntry {
     static func layerCommands(for session: EditorSession) -> [CommandPaletteEntry] {
         let canAdd = session.canEditMask && session.activeLayer?.mask == nil
         let selected = session.selection != nil
+        let layerPrefix = L10n.text("Layer")
         return [
-            CommandPaletteEntry(id: selected ? "Layer › Add Layer Mask from Selection" : "Layer › Add Layer Mask",
+            CommandPaletteEntry(id: selected ? "\(layerPrefix) › \(L10n.text("Add Layer Mask from Selection"))" : "\(layerPrefix) › \(L10n.text("Add Layer Mask"))",
                                 shortcut: nil, isEnabled: canAdd,
                                 perform: { [weak session] in session?.addMask(revealing: true) }),
-            CommandPaletteEntry(id: selected ? "Layer › Add Layer Mask Hiding Selection" : "Layer › Add Layer Mask (Hide All)",
+            CommandPaletteEntry(id: selected ? "\(layerPrefix) › \(L10n.text("Add Layer Mask Hiding Selection"))" : "\(layerPrefix) › \(L10n.text("Add Layer Mask (Hide All)"))",
                                 shortcut: nil, isEnabled: canAdd,
                                 perform: { [weak session] in session?.addMask(revealing: false) }),
         ]
@@ -215,8 +216,9 @@ extension CommandPaletteEntry {
             ("Hand", "H", .hand, nil),
             ("Zoom", "Z", .zoom, nil),
         ]
+        let toolPrefix = L10n.text("Tool")
         return tools.map { name, key, tool, setup in
-            CommandPaletteEntry(id: "Tool › \(name)", shortcut: key, isEnabled: session.document != nil,
+            CommandPaletteEntry(id: "\(toolPrefix) › \(L10n.text(name))", shortcut: key, isEnabled: session.document != nil,
                                 perform: { [weak session] in
                                     guard let session else { return }
                                     session.selectTool(tool)

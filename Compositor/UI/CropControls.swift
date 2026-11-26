@@ -19,7 +19,7 @@ struct CropControls: View {
                     ForEach(ratioGroups[index], id: \.self) { Text($0) }
                 }
                 if !ratios.contains(session.cropRatioChoice) {
-                    Text(session.cropRatioChoice).tag(session.cropRatioChoice)
+                    Text(L10n.text(session.cropRatioChoice)).tag(session.cropRatioChoice)
                 }
                 Divider()
                 Text("Custom…").tag("Custom")

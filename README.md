@@ -1,127 +1,55 @@
-# Compositor
+# Compositor 简体中文汉化版（基于官方 v1.7.2）
 
-Adobe Photoshop costs too much and tools like GIMP don’t feel familiar enough for me to stay in flow. That’s why I built Compositor.
+本项目是基于开源 macOS 原生轻量图像编辑器 **[robbietilton/Compositor](https://github.com/robbietilton/Compositor)** 官方 **`v1.7.2`**（MIT 协议）源码进行的**非官方简体中文本地化版本**，本地独立编译打包，适用于 Apple Silicon（M 系列芯片）的 macOS 设备。
 
-The goal was to create a full-featured image editor that is completely free and open source. I used to use Photoshop for compositing and post-processing, so Compositor is built around that workflow - with the tools needed to create a pixel-perfect final image.
+> 英文原版说明文档保留在 [README.en.md](./README.en.md)，原项目版权与 MIT 许可归原作者 Robbie Tilton 所有（详见 [LICENSE](./LICENSE)）。
 
-Because it’s open source, you can download the Xcode project and add, remove, or modify any feature to fit your workflow.
+---
 
-## Installation
+## 一、下载与安装（推荐直接使用安装包）
 
-### Download
-Get Compositor from [robbietilton.com/compositor](https://robbietilton.com/compositor), or download the latest release directly from [GitHub Releases](https://github.com/robbietilton/Compositor/releases/latest).
+1. 前往本仓库右侧的 **[Releases](../../releases/latest)** 页面，下载最新的安装包：
+   * `Compositor-1.7.2-zh-Hans-arm64.dmg`（Apple Silicon Mac，macOS 26.0+）
+   * 可使用同目录下的 `SHA256SUMS.txt` 校验文件完整性。
+2. 双击打开 `.dmg` 镜像，将 **`Compositor.app`** 拖入右侧 **`Applications`（应用程序）** 文件夹即可完成安装。
 
-### Homebrew
+### 首次打开 macOS 安全提示说明
+由于本汉化包为本地临时签名（Ad-hoc Signed），未经过 Apple Developer ID 公证，首次双击时如果系统提示「无法验证开发者」或「已损坏/无法打开」，请按以下任一方式允许运行：
+* **方式一（系统设置）**：先双击一次触发提示并点「完成」→ 打开 **系统设置 › 隐私与安全性** → 在底部找到 Compositor 并点击 **「仍要打开」**。
+* **方式二（右键打开）**：在「应用程序」文件夹中右键（或按住 Control 点击）`Compositor.app` → 选择 **「打开」** → 在弹窗中确认 **「打开」**。
 
-```sh
-brew install --cask robbietilton-compositor
+---
+
+## 二、汉化内容与特性
+
+本版本共包含 **2,143 条简体中文译文**，术语尽量与 Photoshop 简体中文版习惯对齐：
+
+* **顶部菜单栏与快捷键**：`文件 / 编辑 / 选择 / 图像 / 滤镜 / 图层 / 显示 / 窗口 / 帮助` 全量汉化，涵盖调整图层、滤镜、对齐与分布、CMYK 校样、撤销/重做历史名称及快捷键设置（快捷键面板支持中英文混合搜索）。
+* **工具栏与命令面板（`⌘F`）**：左侧工具提示、状态栏与快捷命令面板均已中文化。
+* **混合模式与图层面板**：所有图层混合模式（正常、正片叠底、滤色、叠加、柔光等）、图层右键菜单、蒙版子菜单、图层样式行、筛选搜索与悬浮提示全部汉化。
+* **滤镜、调整与 Camera Raw**：覆盖官方 `v1.7.2` 全部功能与新增滤镜（散景、变形宽银幕眩光、星芒、柔雾、棱镜等镜头效果、渐进模糊、RGB 分离、减少杂色、轮廓光、体积光、通道打包、GIF 动画时间轴、16 位深度转换等）。
+* **工程文件 100% 互通**：仅在界面展示层通过 `L10n` 动态翻译，保留所有 `Codable` 枚举的英文原始 `rawValue`，`.comp` 项目文件与官方原版完全兼容。
+* **防自动更新覆盖**：已移除 `Sparkle` 自动更新框架，避免官方英文版自动更新覆盖本地中文界面。
+
+---
+
+## 三、如何自行从源码编译
+
+无需安装完整版 Xcode，只需安装 macOS Command Line Tools（Swift 6.3+ 与 `MacOSX26.5.sdk`）并提前准备一份官方 `Compositor.app`（用于提取 `Assets.car` / 图标 / Camera Raw 查找表等静态资源）：
+
+```bash
+./scripts/build-zh.sh
 ```
 
-## Features
+脚本会自动完成：
+1. 编译全部 C 与 Swift 源码（`arm64-apple-macosx26.0`）；
+2. 打包 `zh-Hans.lproj/Localizable.strings` 进 `Compositor.app` 并完成本地签名；
+3. 生成 `.dmg` 安装镜像和 `SHA256SUMS.txt` 输出到 `dist/` 目录。
 
-### Layers
-- Layers and folders, with opacity and Photoshop's full set of blend modes in its order — a folder's opacity dims everything inside it
-- Layer masks: paint, fill, invert, blur and feather them anywhere on the canvas, past the layer's own pixels; link or unlink them to transform a mask on its own
-- Clipping masks and folder masks
-- Adjustment layers: Hue/Saturation, Levels, Curves, Exposure, Gradient Map, Grain, Black & White, Color Balance, Invert, and filter layers: Gaussian Blur, Motion Blur, Progressive Blur, Sharpen, Reduce Noise, Noise, Vignette, Bloom / Glow, RGB Split, Lens Effects and Tonal Contrast
-- Layer effects: Stroke, Drop Shadow, Color Overlay, Inner Shadow, Outer Glow and Inner Glow, rendered on the GPU and editable at any time
-- Merge Down, Merge Layers and Merge Group (⌘E)
-- Duplicate, rename inline, reorder and nest by drag and drop; Option-drag to duplicate; a right-click menu in the Layers panel
-- Copy and paste whole layers and folders (⌘C/⌘V with no selection), within a project or between projects, or drag them between projects
+---
 
-### Transform
-- Non-destructive move, scale, rotate and flip — images keep their full resolution however small you make them
-- Free distort (⌘-drag a handle), with Shift to lock to an axis
-- Transform several layers, or a whole folder, together
-- Snapping to canvas and layer edges and centers, with guides
-- Distances (View › Show › Distances): pixel gaps to the canvas edges and nearby layers while moving a layer, and to the layer under the pointer with ⌘ held
-- Exact values for position, size, scale and angle, stepped with the arrow keys
-- Flip Layer and Flip Canvas, horizontal and vertical
-- Align and Distribute layers to each other, the selection or the canvas, from the Move tool's bar or the Layer menu
+## 四、致谢与声明
 
-### Selections
-- Rectangle and Ellipse Marquee, Freehand and Polygonal Lasso, and the Magic tool — Wand selects by color, Object traces whatever you click (Tab switches)
-- Select Subject, and Expand, Contract and Feather on any selection
-- Add to and subtract from selections, move the outline, or move and duplicate the pixels inside
-- Load a layer's pixels or a mask as a selection
-- Content-Aware Fill, which can also extend an image past its edges
-
-### Painting and retouching
-- Brush with size, hardness, opacity and smoothing, in Paint or Erase mode (B and E), and Shift for straight lines
-- Pen pressure for the Brush's size and opacity, on a graphics tablet
-- Spot Healing Brush (content-aware)
-- Clone Stamp, aligned or not, sampling one layer or all of them
-- Blur tool, on pixels or masks
-- Gradient tool and Shape tool (rectangles, rounded rectangles, ellipses and lines), which stay editable rather than being rasterized
-- Type tool (T): inline multiline editing in draggable, resizable paragraph boxes; font, size, color, alignment and spacing in the tool header; transform text and use it as a clipping mask
-- Eyedropper and a full color picker
-
-### Adjustments and filters
-- Camera Raw filter: light, color, curves, color mixer, color grading, detail, optics and geometry, in a panel beside the canvas; each section resets to its defaults from its header
-- Levels (with Auto), Curves, Hue/Saturation, Exposure, Gradient Map, Grain, Black & White, Color Balance and Invert
-- Gaussian Blur and Motion Blur that spread past a layer's edges
-- Sharpen, Reduce Noise, Add Noise, Vignette, Bloom / Glow, Dither, Scanlines, RGB Split, Lens Effects (anamorphic flare, starburst, mist, prism and bokeh in round, hexagon, oval or cat's-eye shapes), Tonal Contrast, Volumetric Light (fog that thickens with distance around the subject, lit by a light you place, with the photo's own lights glowing into it and optional beams), Rim Light (up to three colored lights behind the subject, with glow that wraps it into the light), Lens Correction and Remove Background
-- Live previews, limited to the selection when there is one
-- Last Filter (⌃⌘F) runs the last filter again with the same settings
-
-### Canvas and files
-- Multiple projects in tabs
-- Search Commands (⌘F): find every menu command and tool by name, as in Raycast or Obsidian, and run it with Return
-- Toggle Fullscreen (F): the canvas alone on black over the whole screen, with every panel put away; F or Esc brings them back
-- Rulers (⌘R), guides dragged from them, a layout grid with adjustable spacing and subdivisions, and Snap To for guides, grid, layers and document bounds
-- Crop with snapping, ratios including 3:4 and 9:16, and Option for symmetric cropping; with a selection, the crop starts at it
-- Canvas Size, Image Size and Trim
-- The tool bar moves into two columns when the window is too short for one
-- A Navigator minimap in the canvas's corner from 300% zoom: the whole document in small with a box around the view; click or drag to move there (View › Navigator)
-- Sharp high-quality downsampling when zoomed out, and a pixel grid when zoomed in
-- Import JPEG, PNG, HEIC, TIFF, WebP, SVG, PDF (every page its own layer, at 300 DPI or fitted to the canvas), animated GIF (one layer whose frames show in a strip under the canvas, to play, paint on, duplicate, delete and retime), camera RAW (with a develop step first) and Photoshop PSD and PSB (8-bit RGB; not CMYK). Each Photoshop artboard opens in a tab of its own; folders, masks, blend modes, fill rectangles/ellipses, and simple horizontal text stay editable; other vectors and vertical text become pixels. A conversion report is shown before anything is applied.
-- Large documents: the memory budget scales with your Mac, and a Photoshop file too big to open has its layers cropped to the canvas instead
-- Export PNG (⇧⌘E) and Export As (⇧⌥⌘S, or ⇧⌥⌘W) for PNG, JPEG, a one-page PDF at the print size or, with a GIF layer, an animated GIF, scaled if you like, with a live preview, JPEG quality and file size; Channel Pack in Export As packs layers into a PNG's red, green, blue and alpha for game textures, and RGB Split's Split to Layers turns a layer back into those four; right-click layers in the Layers panel to export each as its own PNG, trimmed to its pixels; Copy Merged
-- Keep working while a project saves
-- Photoshop-style keyboard shortcuts throughout, remappable in Edit > Keyboard Shortcuts
-- Drag a number's label to scrub its value, as in Photoshop
-- Automatic updates, signed and notarized
-
-### Works with AI agents
-- AI agents and scripts can build and edit projects directly: a `.comp` is a folder of PNG layers and a manifest, and an open project updates live as it's written. See [Writing Compositor projects](docs/writing-comp-files.md)
-
-## Requirements
-
-- macOS 26.0 or later on a Mac with Apple silicon
-- Xcode 26 or later (to build from source)
-
-## Translations
-
-Compositor is English only for now, and translation pull requests aren't being accepted. It's maintained by one person, every new string would need translating from then on, and translations in languages I don't read can't be reviewed. I'll revisit this once the app settles; until then, please don't open localization PRs.
-
-## Other platforms
-
-Compositor is macOS only. These unofficial ports are made by others, not reviewed or supported by me, so please report issues to them:
-
-- [CompositorWindows](https://github.com/Cengokill/CompositorWindows) by [@Cengokill](https://github.com/Cengokill): Windows
-- [Composa](https://github.com/dvdstelt/Composa) by [@dvdstelt](https://github.com/dvdstelt): Windows and Linux
-- [CompositorLX](https://github.com/ClaudiuJitea/compositorLX) by [@ClaudiuJitea](https://github.com/ClaudiuJitea): Linux
-
-More are listed in [#23 (Windows)](https://github.com/robbietilton/Compositor/issues/23) and [#19 (Linux)](https://github.com/robbietilton/Compositor/issues/19).
-
-## Building
-
-Open `Compositor.xcodeproj` and run the **Compositor** scheme.
-
-## Releasing
-
-`scripts/release.sh` builds a Release version, signs it with Developer ID, notarizes and staples it, and packages it into `dist/Compositor-<version>.dmg`.
-
-It needs, all kept outside this repository:
-
-- a **Developer ID Application** certificate in the login keychain
-- notarization credentials saved with `xcrun notarytool store-credentials "compositor-notary" …`
-- [`create-dmg`](https://github.com/create-dmg/create-dmg) (`brew install create-dmg`)
-
-## License
-
-MIT — see [LICENSE](LICENSE).
-
-Volumetric Light's depth model, DepthMini, is distilled from [Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2)
-(Apache-2.0) and starts from torchvision's ImageNet-trained MobileNetV3 weights (BSD-3-Clause). It isn't in the app:
-it's downloaded the first time Volumetric Light opens.
+* 上游原项目：[robbietilton/Compositor](https://github.com/robbietilton/Compositor)（MIT License）
+* 汉化架构与基础词典参考：[Pengjingyu1992/Compositor-ZH](https://github.com/Pengjingyu1992/Compositor-ZH)（借鉴其 `Localization.swift` 动态翻译方案与基础术语词表，并在此基础上针对官方 `v1.7.2` 补齐了全部新增界面与控件汉化）
+* 本仓库为个人学习与日常使用的非官方汉化构建，如原作者推出官方多语言版本，推荐优先使用官方版。

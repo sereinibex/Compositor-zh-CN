@@ -170,7 +170,7 @@ struct ColorPickerSheet: View {
             if let value = Int(text.trimmingCharacters(in: .whitespaces)) { set(value) }
         })
         return GridRow {
-            Text(label).frame(width: 12, alignment: .leading)
+            Text(L10n.text(label)).frame(width: 12, alignment: .leading)
                 .scrubbable(sensitivity: 1, value: channelValue, range: 0...255)
             TextField(label, text: draft)
                 .frame(width: 52)
