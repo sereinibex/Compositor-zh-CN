@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Compositor</title>
+    <item>
+      <title>Version 1.7.1</title>
+      <pubDate>Tue, 24 Nov 2026 05:31:32 +0000</pubDate>
+      <sparkle:version>76</sparkle:version>
+      <sparkle:shortVersionString>1.7.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/robbietilton/Compositor/releases/tag/v1.7.1</link>
+      <changes><![CDATA[Fixed a bug with the gradient tool's preview on layer masks]]></changes>
+      <enclosure url="https://github.com/robbietilton/Compositor/releases/download/v1.7.1/Compositor.dmg" sparkle:edSignature="eEsSnsD6YRiR7Xic1Z8ctUdkDL8ujo4Nrm5D89R3H6b3+D0yHIMCZNi0QHnwUUouD9IcfuY071oRGKOtzLtrCA==" length="8983852" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
