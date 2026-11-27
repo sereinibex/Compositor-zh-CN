@@ -30,17 +30,25 @@ enum MovieFramePicker {
 
     static func frame(in asset: AVAsset, at time: CMTime, range: CMTimeRange, name: String,
                       remainingPixels: Int) async throws -> ImportedImage {
+        let generator = frameGenerator(for: asset)
+        let image = try await generator.image(at: frameTime(time, in: range)).image
+        guard max(image.width, image.height) <= DocumentLimits.maxSide,
+              image.width * image.height <= remainingPixels else { throw ImageImportError.tooLarge }
+        return ImportedImage(image: image, thumbnail: try PixelAdjust.thumbnail(of: image), name: name)
+    }
+
+    static func frameGenerator(for asset: AVAsset) -> AVAssetImageGenerator {
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
+        return generator
+    }
+
+    static func frameTime(_ time: CMTime, in range: CMTimeRange) -> CMTime {
         // The end of the track is exclusive. Scrubbing all the way right selects its last frame.
         let last = range.end - CMTime(value: 1, timescale: max(range.end.timescale, 60000))
-        let selected = max(range.start, min(time.isNumeric ? time : range.start, last))
-        let image = try await generator.image(at: selected).image
-        guard max(image.width, image.height) <= DocumentLimits.maxSide,
-              image.width * image.height <= remainingPixels else { throw ImageImportError.tooLarge }
-        return ImportedImage(image: image, thumbnail: try PixelAdjust.thumbnail(of: image), name: name)
+        return max(range.start, min(time.isNumeric ? time : range.start, last))
     }
 }
 
@@ -56,7 +64,7 @@ struct MovieTimeline: View {
     @State private var reader: AVURLAsset?
     @State private var scopedURL: URL?
 
-    private static let frameContext = CIContext(options: [.cacheIntermediates: false])
+    private static let frameContext = CIContext(options: [.cacheIntermediates: false, .workingColorSpace: NSNull()])
 
     @State private var scrubPlayer: AVPlayer?
     @State private var scrubRange: CMTimeRange?
@@ -67,12 +75,12 @@ struct MovieTimeline: View {
             Button { togglePlayback() } label: {
                 controlIcon(observer == nil ? "play.fill" : "pause.fill")
             }
-            .accessibilityLabel(observer == nil ? "Play" : "Pause")
+            .accessibilityLabel(L10n.text(observer == nil ? "Play" : "Pause"))
             Button { muted.toggle() } label: {
                 controlIcon(muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
-                .accessibilityLabel(muted ? "Unmute movie" : "Mute movie")
-                .help(muted ? "Unmute movie" : "Mute movie")
+                .accessibilityLabel(L10n.text(muted ? "Unmute movie" : "Mute movie"))
+                .help(L10n.text(muted ? "Unmute movie" : "Mute movie"))
             AppSlider(value: Binding(get: { requested ?? link.seconds }, set: { if dragging { scrub($0) } else { seek($0) } }),
                       in: 0...link.duration, onEditingChanged: { editing in
                 if editing { job?.cancel(); job = nil; stopPlayback() }
@@ -93,7 +101,7 @@ struct MovieTimeline: View {
         .onChange(of: muted) { _, value in
             if let playback = session.moviePlayback, playback.id == layer.id { playback.player.isMuted = value }
         }
-        .overlay(alignment: .topLeading) { if let failure { Text(failure).font(.caption).offset(y: -15) } }
+        .overlay(alignment: .topLeading) { if let failure { Text(L10n.text(failure)).font(.caption).offset(y: -15) } }
         .task(id: session.moviePlayback.map { ObjectIdentifier($0.player) }) {
             guard let playback = session.moviePlayback, playback.id == layer.id else { return }
             await showFrames(from: playback.player)
@@ -106,6 +114,13 @@ struct MovieTimeline: View {
               let tracks = try? await item.asset.loadTracks(withMediaType: .video),
               let track = tracks.first, let transform = try? await track.load(.preferredTransform),
               !Task.isCancelled else { return }
+        if let hdrTracks = try? await item.asset.loadTracks(withMediaCharacteristic: .containsHDRVideo),
+           hdrTracks.contains(where: { $0.trackID == track.trackID }),
+           let range = try? await track.load(.timeRange) {
+            await showHDRFrames(from: player, asset: item.asset, range: range, poster: poster)
+            return
+        }
+        guard !Task.isCancelled else { return }
         let output = AVPlayerItemVideoOutput(pixelBufferAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
         item.add(output)
         defer { item.remove(output) }
@@ -116,11 +131,36 @@ struct MovieTimeline: View {
             if output.hasNewPixelBuffer(forItemTime: time),
                let pixels = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) {
                 let image = CIImage(cvPixelBuffer: pixels).transformed(by: orientation)
-                if let frame = Self.frameContext.createCGImage(image, from: image.extent.integral) {
+                // Keep the decoder's RGB values and profile together, as the still generator does.
+                if let rendered = Self.frameContext.createCGImage(image, from: image.extent.integral, format: .RGBA8, colorSpace: nil) {
+                    let frame = CVImageBufferGetColorSpace(pixels).flatMap { rendered.copy(colorSpace: $0.takeUnretainedValue()) } ?? rendered
                     session.moviePreview = (layer.id, ImportedImage(image: frame, thumbnail: poster.thumbnail, name: poster.name))
                 }
             }
             do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+        }
+    }
+
+    private func showHDRFrames(from player: AVPlayer, asset: AVAsset, range: CMTimeRange, poster: ImportedImage) async {
+        // Use the same native HDR conversion as a paused frame. A single reusable generator
+        // decodes at preview size, and each request follows the player's current clock.
+        let generator = MovieFramePicker.frameGenerator(for: asset)
+        generator.maximumSize = CGSize(width: 960, height: 960)
+        let clock = ContinuousClock()
+        var previous = CMTime.invalid
+        while !Task.isCancelled, session.moviePlayback?.player === player {
+            let nextRefresh = clock.now + .milliseconds(33)
+            let current = MovieFramePicker.frameTime(player.currentTime(), in: range)
+            let time = player.rate == 0 ? current
+                : range.start + CMTimeConvertScale(current - range.start, timescale: 30, method: .roundTowardZero)
+            if !previous.isValid || time != previous {
+                previous = time
+                if let result = try? await generator.image(at: time),
+                   !Task.isCancelled, session.moviePlayback?.player === player {
+                    session.moviePreview = (layer.id, ImportedImage(image: result.image, thumbnail: poster.thumbnail, name: poster.name))
+                }
+            }
+            do { try await clock.sleep(until: nextRefresh) } catch { return }
         }
     }
 

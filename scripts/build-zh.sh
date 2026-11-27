@@ -4,7 +4,8 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-VERSION="${VERSION:-1.7.2}"
+VERSION="${VERSION:-1.7.4}"
+BUILD_NUMBER="${BUILD_NUMBER:-79}"
 TEMPLATE_APP="${TEMPLATE_APP:-/Applications/Compositor.app}"
 SDK="${SDK:-/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk}"
 BUILD_DIR="${BUILD_DIR:-/tmp/compositor_zh_build}"
@@ -54,11 +55,13 @@ chmod +x "$APP_STAGE/Contents/MacOS/Compositor"
 cp -R zh-Hans.lproj "$APP_STAGE/Contents/Resources/"
 cp -R en.lproj "$APP_STAGE/Contents/Resources/"
 
-python3 - "$APP_STAGE/Contents/Info.plist" << 'PY'
+python3 - "$APP_STAGE/Contents/Info.plist" "$VERSION" "$BUILD_NUMBER" << 'PY'
 import sys, plistlib
-p = sys.argv[1]
+p, version, build_number = sys.argv[1], sys.argv[2], sys.argv[3]
 with open(p, "rb") as f:
     info = plistlib.load(f)
+info["CFBundleShortVersionString"] = version
+info["CFBundleVersion"] = build_number
 info["CFBundleLocalizations"] = ["zh-Hans", "en"]
 info["CFBundleDevelopmentRegion"] = "zh-Hans"
 for k in ["SUFeedURL", "SUPublicEDKey", "SUEnableAutomaticChecks"]:

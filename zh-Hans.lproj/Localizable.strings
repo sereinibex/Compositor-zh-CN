@@ -2141,3 +2141,11 @@
 "“%@” is an adjustment layer, with no pixels to paint. Paint on its mask instead." = "“%@”是调整图层，没有可绘画的像素，请在其蒙版上绘画。";
 "“%@” is hidden, or inside a hidden folder. Show it to paint on it." = "“%@”已隐藏或位于隐藏组内，显示后才能绘画。";
 "“%@” was changed on disk." = "磁盘上的“%@”已被修改。";
+"Grab Movie Frame" = "截取视频帧";
+"Movie unavailable. Right-click the timeline to relink and play." = "视频不可用。右键点击时间轴以重新链接并播放。";
+"Movie unavailable. Right-click the timeline to relink and scrub." = "视频不可用。右键点击时间轴以重新链接并拖动定位。";
+"Mute movie" = "静音视频";
+"Play" = "播放";
+"Relink Movie" = "重新链接视频";
+"Select Movie Frame" = "选择视频帧";
+"Unmute movie" = "取消静音";
